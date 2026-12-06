@@ -22,3 +22,14 @@ Rscript analysis/03_birthweight_selection.R --mode=run --bootstrap=1000 --spatia
 ```
 
 The corrected analysis uses a decreasing penalty path ending at 0.001, validates the requested ridge solution against the numerical criteria, and refits the recording and outcome models in each stratified cluster bootstrap replicate. The seed is 20261203, with a round-specific offset for bootstrap evaluation. Outputs include survey-weighted recording coverage and complete-case estimates, cross-fitted adjusted national and state estimates, sensitivity analyses under alternative recording probability truncation and missingness assumptions, identification bounds, ridge fit diagnostics and state interval release flags. The run writes `INFERENCE_HOLD.txt` when some summaries fail the specified release checks. Keep individual failures visible and use the term-specific release column in the saved tables. Keep model objects, local fold files, bootstrap matrices and survey-linked outputs inside the authorised environment.
+
+## Rendering the article figures from aggregate results
+
+The figure scripts read saved aggregate estimates. They do not read birth records, fold assignments, fitted objects or bootstrap draws. Both scripts additionally use cowplot. From the repository root, supply the directory containing the corrected estimates and an output directory. The map script also requires the directory containing the four survey-specific DHS boundary ZIP files.
+
+```sh
+Rscript figures/recording_maps.R results/corrected "$DHS_PROJECT_ROOT/shape files" results/figures
+Rscript figures/national_sensitivity.R results/corrected results/figures
+```
+
+The first command reads `recording_prevalence.csv` and writes `Figure_1.pdf`, `Figure_1.png` and the four-page `Supplementary_Figures.pdf`. Each year uses the same scale for birthweight recording. Each supplementary panel labels all 36 states and the Federal Capital Territory and gives the direct prevalence and interval where estimable. The 2008 interval panel identifies the executed 12-stratum approximation. The second command reads the four `selection_estimates_YEAR.csv` tables and writes `Figure_2.pdf` and `Figure_2.png`. Figure 2 displays model-dependent national odds scenarios alongside unrestricted bounds.
