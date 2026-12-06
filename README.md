@@ -1,6 +1,6 @@
 # Selective birthweight recording in the Nigeria Demographic and Health Surveys
 
-This repository reproduces the corrected four-round analysis of numeric birthweight recording and low birthweight among live births in the 0–23 months preceding the Nigeria Demographic and Health Surveys. It contains the six source files from the completed corrected analysis, including the checked ridge solver and shared support functions. Survey records, cluster identifiers, weights, fitted models, boundary archives and outputs remain in the authorised analysis environment.
+This repository reproduces the corrected four-round analysis of numeric birthweight recording and low birthweight among live births in the 0–23 months preceding the Nigeria Demographic and Health Surveys. The working analysis uses 74 state-by-residence strata in 2008. Commit b97d6c050a8ef740e5fed3c33c69c71144b1167b preserves the earlier implementation using 12 variance groups. Survey records, cluster identifiers, weights, fitted models, boundary archives and outputs remain in the authorised analysis environment.
 
 ## Inputs and software
 
@@ -10,7 +10,11 @@ For map rendering and the optional spatial smoother, provide the wave-specific z
 
 The completed run used R 4.6.1, glmnet 5.2, survey 4.5, data.table 1.18.6.1, haven 2.6.0, Matrix 1.7-6, jsonlite 2.0.0, INLA 26.08.07, ggplot2 4.0.4, sf 1.1-3, spdep 1.4-3, ggrepel 0.9.8, svglite 2.2.2 and ragg 1.5.2. The scripts use tidyselect, a Cairo-capable R graphics build and Python 3 (standard library). Follow the [R-INLA installation instructions](https://www.r-inla.org/download-install) for the spatial smoother.
 
-## Reproducing the corrected analysis
+## Re-estimating 2008 intervals in the original project
+
+Source `run_2008_intervals.R` from Positron. The runner uses the original five folds and 1,000 bootstrap replicates, writes 2008 outputs into a fresh SAP output directory, and prints its path. It reads state (`sstate`) and residence (`v025`) for every 2008 KR record before restricting to an analysis domain. The same 74 strata feed direct and bootstrap interval estimation. The runner also updates the 2008 spatial fits that use the revised sampling variances.
+
+## Running the four-round analysis
 
 Run from the repository root in a fresh shell. Set `DHS_PROJECT_ROOT` to the input directory, or use the checkout itself when authorised inputs are present there. The first command restores the original randomised five-fold assignments locally. The small randomisation file supplies only the randomly assigned labels in first-appearance order and a file checksum per round. It contains no cluster or zone identifiers. The restoration script reads only the two required design columns, combines the labels with the local survey frame, and verifies the exact original per-round file digest before saving any assignment. A different recode version or ordering that changes these assignments is rejected.
 
@@ -32,4 +36,4 @@ Rscript figures/recording_maps.R results/corrected "$DHS_PROJECT_ROOT/shape file
 Rscript figures/national_sensitivity.R results/corrected results/figures
 ```
 
-The first command reads `recording_prevalence.csv` and writes `Figure_1.pdf`, `Figure_1.png` and the four-page `Supplementary_Figures.pdf`. Each year uses the same scale for birthweight recording. Each supplementary panel labels all 36 states and the Federal Capital Territory and gives the direct prevalence and interval where estimable. The 2008 interval panel identifies the executed 12-stratum approximation. The second command reads the four `selection_estimates_YEAR.csv` tables and writes `Figure_2.pdf` and `Figure_2.png`. Figure 2 displays model-dependent national odds scenarios alongside unrestricted bounds.
+The first command reads `recording_prevalence.csv` and writes `Figure_1.pdf`, `Figure_1.png` and the four-page `Supplementary_Figures.pdf`. Each year uses the same scale for birthweight recording. Each supplementary panel labels all 36 states and the Federal Capital Territory and gives the direct prevalence and interval where estimable. The map script uses the accompanying stratum support table to identify the variance design used for 2008. The second command reads the four `selection_estimates_YEAR.csv` tables and writes `Figure_2.pdf` and `Figure_2.png`. Figure 2 displays model-dependent national odds scenarios alongside unrestricted bounds.

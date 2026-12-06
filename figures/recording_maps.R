@@ -11,6 +11,12 @@ dir.create(target, recursive = TRUE, showWarnings = FALSE)
 if (!dir.exists(target)) stop("Unable to create the figure output directory.")
 yrs <- c(2008, 2013, 2018, 2024)
 rall<-read.csv(file.path(saved,'recording_prevalence.csv'),na.strings=c('NA',''))
+# Retain the original qualification for results generated using 12 variance groups.
+support_file <- file.path(saved, "stratum_psu_support.csv")
+strata_2008 <- if (file.exists(support_file)) {
+  sum(startsWith(as.character(read.csv(support_file)$stratum), "2008:"))
+} else NA_integer_
+coarse_2008 <- isTRUE(strata_2008 == 12L)
 canon<-function(x){x<-tolower(gsub('[^a-zA-Z0-9]','',x));x[grepl('abuja|^fct',x)]<-'fct';x}
 names_pretty<-c(akwaibom='Akwa Ibom',crossriver='Cross River',fct='FCT')
 load_shape<-function(y){
@@ -43,12 +49,12 @@ plots<-lapply(seq_along(yrs),function(i){
   scale_y_continuous(breaks=z$j,labels=z$state,expand=expansion(add=.65))+
   labs(x='Recorded birthweight (%)',y=NULL)+theme_minimal(base_size=11)+theme(panel.grid=element_blank(),axis.text.y=element_text(size=9.4,color='#253d43'),axis.text.x=element_text(size=8.5),plot.margin=margin(10,6,9,0))
  title<-sprintf('Supplementary Figure S%d. Recording of numeric birthweight in Nigeria, %d',i,y)
- note<-if(y==2008)'The 2008 intervals reproduce an analysis using 12 zone–residence groups. The sample design used state–residence strata; the reported interval precision requires reanalysis.' else if(y==2013)'Kebbi: none of 481 sampled eligible births had a numeric weight. Its estimated design variance was zero; the confidence interval is withheld.' else 'Intervals are pointwise 95% survey-design confidence intervals. The dashed line marks the national estimate. FCT: Federal Capital Territory.'
+ note<-if(y==2008 && coarse_2008)'The 2008 intervals reproduce an analysis using 12 zone–residence groups. The sample design used state–residence strata; the reported interval precision requires reanalysis.' else if(y==2008 && !isTRUE(strata_2008 == 74L))'The variance grouping for the supplied 2008 intervals has not been verified.' else if(y==2013)'Kebbi: none of 481 sampled eligible births had a numeric weight. Its estimated design variance was zero; the confidence interval is withheld.' else 'Intervals are pointwise 95% survey-design confidence intervals. The dashed line marks the national estimate. FCT: Federal Capital Territory.'
  sub<-sprintf('Live births 0–23 completed months before interview. National recording coverage %.1f%%; %s numeric weights among %s eligible births.',100*nat$estimate,format(nat$events,big.mark=','),format(nat$n,big.mark=','))
  detail<-ggdraw()+draw_label(title,.035,.966,hjust=0,fontface='bold',size=20,color='#123945')+
   draw_label(sub,.035,.93,hjust=0,size=12,color='#34525b')+
   draw_label('Direct survey estimates',.039,.88,hjust=0,fontface='bold',size=13,color='#20434d')+
-  draw_label(if(y==2008)'State estimates and intervals from 12-group calculation' else 'State estimates and pointwise 95% confidence intervals',.578,.88,hjust=0,fontface='bold',size=12,color='#20434d')+
+  draw_label(if(y==2008 && coarse_2008)'State estimates and intervals from 12-group calculation' else 'State estimates and pointwise 95% confidence intervals',.578,.88,hjust=0,fontface='bold',size=12,color='#20434d')+
   draw_plot(p,x=.01,y=.065,width=.55,height=.804)+draw_plot(right,x=.573,y=.06,width=.421,height=.799)+
   draw_label(note,.035,.038,hjust=0,size=9,color='#34525b')+draw_label(sprintf('Source: Nigeria Demographic and Health Survey %d, children’s recode and survey-specific administrative boundaries. FCT: Federal Capital Territory.',y),.035,.016,hjust=0,size=9,color='#34525b')
  panel<-ggdraw()+draw_plot(p+theme(legend.position='none'),x=.0,y=.0,width=1,height=.93)+draw_label(sprintf('%s    %s',letters[i],y),x=.055,y=.965,size=14,fontface='bold',hjust=0,color='#163d46')

@@ -7,8 +7,13 @@ assign("%||%",function(a,b)if(is.null(a))b else a)
 num <- function(x) as.numeric(haven::zap_labels(x))
 canon <- function(x) {x<-tolower(gsub("[^a-zA-Z0-9]","",x));x[grepl("abuja|^fct",x)]<-"fct";x}
 cli <- function(study) {
- cfg<-list(mode="audit",root=Sys.getenv("DHS_PROJECT_ROOT",getwd()),bootstrap=500L,spatial=TRUE,evaluate_2024=FALSE,seed=20261203L,fold_source="",analysis_version="2.1-refit-2026-12-05")
+ cfg<-list(mode="audit",root=Sys.getenv("DHS_PROJECT_ROOT",getwd()),bootstrap=500L,spatial=TRUE,evaluate_2024=FALSE,seed=20261203L,years="2008,2013,2018,2024",fold_source="",analysis_version="2.2-SAP3-state-residence-2008")
  for(s in commandArgs(TRUE)){v<-strsplit(sub("^--","",s),"=",fixed=TRUE)[[1]];if(length(v)!=2)stop("Use --key=value");key<-gsub("-","_",v[1]);if(!key%in%c(names(cfg),"output"))stop("Unknown option: ",key);cfg[[key]]<-v[2]}
+ years <- strsplit(cfg$years, ",", fixed = TRUE)[[1]]
+ if (!length(years) || anyDuplicated(years) || !all(years %in% c("2008","2013","2018","2024"))) {
+   stop("Specify one or more distinct SAP 3 survey years with --years=2008 or a comma-separated list.")
+ }
+ cfg$years <- as.integer(years)
  cfg$bootstrap<-as.integer(cfg$bootstrap);cfg$seed<-as.integer(cfg$seed);cfg$spatial<-tolower(as.character(cfg$spatial))=="true";cfg$evaluate_2024<-tolower(as.character(cfg$evaluate_2024))=="true"
  stopifnot(cfg$mode%in%c("audit","run"),cfg$bootstrap>=20)
  cfg$root<-normalizePath(cfg$root,mustWork=TRUE)

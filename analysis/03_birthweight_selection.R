@@ -2,9 +2,23 @@
 script<-sub("^--file=","",grep("^--file=",commandArgs(),value=TRUE)[1]);source(Sys.getenv("DHS_SAP_COMMON",file.path(dirname(script),"common.R")))
 bw_features<-c("maternal_age","birth_order","sex","multiple","urban","wealth","education","hhsize","birth_interval","firstborn","facility","caesarean","anc_visits")
 prepare_birthweight<-function(cfg){
- data.table::rbindlist(lapply(c(2008,2013,2018,2024),function(y){
+ data.table::rbindlist(lapply(cfg$years,function(y){
   vars<-c(design_vars("v"),"v008","v011","v190","v106","b3","b19","b4","b0","bord","m19","m19a","b11","m15","m17","m18","m14",household_fields("v"),woman_fields)
   r<-raw_read(cfg,y,"KR",vars,setdiff(vars,"b19"));d<-add_woman(add_household(make_design_fields(r,y,"v"),r,"v"),r)
+  if (y == 2008L) {
+    # FR222, Appendix B: each state (including FCT) is stratified by residence.
+    # Work on the full KR frame before selecting eligible births or observed weights.
+    state_code <- num(r$sstate)
+    residence_code <- num(r$v025)
+    if (anyNA(state_code) || !all(residence_code %in% 1:2)) {
+      stop("Incomplete state or residence in the 2008 sampling frame.")
+    }
+    d$stratum <- paste(y, state_code, residence_code, sep = ":")
+    check_design(d)
+    if (data.table::uniqueN(state_code) != 37L || data.table::uniqueN(d$stratum) != 74L) {
+      stop("Expected all 74 state-by-residence strata in the 2008 KR frame.")
+    }
+  }
   d$months<-if("b19"%in%names(r))num(r$b19)else num(r$v008)-num(r$b3)
   d$eligible<-d$months>=0&d$months<24;d$grams<-num(r$m19);d$record_source<-num(r$m19a)
   d$recorded<-as.numeric(is.finite(d$grams)&d$grams>0&d$grams<9000)
